@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vlinder-clubops-autopilot"
+version = "0.1.0"
+description = "Vlinder AI Agent Hackathon Track 1: ClubOps Autopilot — End-to-End Chore Automation"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
