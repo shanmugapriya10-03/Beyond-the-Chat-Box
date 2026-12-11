@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClubOps Autopilot — Track 1: End-to-End Chore Automation</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AP</div>
+      <div>
+        <h1>ClubOps Autopilot</h1>
+        <p class="subtitle">Track 1 · Automating Campus Club Intake, Sheets, Calendars & Routing End-to-End</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span class="pill" id="pill-llm">Model: ...</span>
+      <button class="pill pill-ok" id="btn-watcher" style="cursor:pointer;">Watcher: ON</button>
+      <button class="btn btn-ghost" id="btn-scan-now">Scan Inbox Now</button>
+      <button class="btn btn-ghost" id="btn-refresh">Refresh</button>
+    </div>
+  </header>
+
+  <section class="metrics-strip">
+    <div class="metric-card highlight">
+      <span class="metric-label">Before vs. After Time Saved</span>
+      <strong class="metric-value" id="m-saved">0.0 min</strong>
+      <span class="metric-sub" id="m-speedup">Automated in 0.00s</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Runs Completed</span>
+      <strong class="metric-value" id="m-runs">0</strong>
+      <span class="metric-sub" id="m-held">0 held · 0 quarantined</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Spreadsheets Updated</span>
+      <strong class="metric-value" id="m-sheets">0 rows</strong>
+      <span class="metric-sub" id="m-sheets-sub">Expenses · Events · Claims</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Calendar & Outbox</span>
+      <strong class="metric-value" id="m-actions">0 acts</strong>
+      <span class="metric-sub" id="m-actions-sub">0 .ics · 0 messages routed</span>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="autopilot">Inbox & Autopilot Runs</button>
+    <button class="tab" data-tab="sheets">Real Spreadsheets (.csv)</button>
+    <button class="tab" data-tab="routing">Calendar (.ics) & Routed Messages</button>
+    <button class="tab" data-tab="memory">Budgets & Learned Memory</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: INBOX & RUNS -->
+    <section id="tab-autopilot" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Drop Into Inbox (Or Seed Demo Batch)</h2>
+          <p class="muted">
+            Files dropped into <span class="code">workspace/inbox/</span> are automatically picked up by the background watcher, parsed, safety-checked, acted on, routed, and archived.
+          </p>
+          <div class="row" style="margin-bottom: 14px;">
+            <button class="btn btn-primary" id="btn-seed">Seed 5 Sample Club Items & Run Autopilot</button>
+          </div>
+
+          <hr class="divider" />
+          <h3>Submit Custom Intake Item</h3>
+          <form id="intake-form" class="stack">
+            <div class="row">
+              <input type="text" id="intake-filename" placeholder="Filename (e.g., coffee_receipt.txt)" required />
+              <button type="button" class="btn btn-ghost" id="btn-preset-event">Fill Event Preset</button>
+            </div>
+            <textarea id="intake-content" rows="6" placeholder="Paste receipt, event request, or reimbursement claim..." required></textarea>
+            <button type="submit" class="btn btn-primary">Drop in Inbox & Process End-to-End</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Needs Review (Safety Hold)</h2>
+            <span class="muted">High-value (&gt;$250) or over-budget items</span>
+          </div>
+          <div id="held-list" class="stack"></div>
+
+          <hr class="divider" />
+          <div class="card-head">
+            <h2>Autopilot Execution Log</h2>
+            <span class="muted">Every real action & file move</span>
+          </div>
+          <div id="runs-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SHEETS -->
+    <section id="tab-sheets" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Live CSV Spreadsheets on Disk</h2>
+            <p class="muted">Actual files inside <span class="code">workspace/sheets/</span> updated automatically by Autopilot.</p>
+          </div>
+          <div class="row">
+            <select id="sheet-select">
+              <option value="club_expenses.csv">club_expenses.csv</option>
+              <option value="club_events.csv">club_events.csv</option>
+              <option value="reimbursements.csv">reimbursements.csv</option>
+            </select>
+            <a id="sheet-download" class="btn btn-primary" href="/api/sheets/club_expenses.csv/download">Download CSV</a>
+          </div>
+        </div>
+        <div id="sheet-table-wrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALENDAR & OUTBOX -->
+    <section id="tab-routing" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Generated Calendar Events (.ics)</h2>
+          <p class="muted">Valid RFC-5545 invites created in <span class="code">workspace/calendar/</span>.</p>
+          <div id="ics-list" class="stack"></div>
+        </div>
+        <div class="card">
+          <h2>Routed Outbox Messages</h2>
+          <p class="muted">Autopilot decides what goes where, and to whom (<span class="code">treasurer</span>, <span class="code">venue-ops</span>, <span class="code">members-announce</span>, <span class="code">security-alert</span>).</p>
+          <div id="outbox-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BUDGETS & MEMORY -->
+    <section id="tab-memory" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Club Monthly Budgets</h2>
+          <p class="muted">Tracked live across runs so overspending is caught automatically.</p>
+          <div id="budgets-list" class="stack"></div>
+        </div>
+        <div class="card">
+          <h2>Learned Vendor Memory</h2>
+          <p class="muted">Autopilot remembers vendor-to-category mappings across runs.</p>
+          <div id="vendors-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
